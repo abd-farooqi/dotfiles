@@ -55,3 +55,19 @@ If prayer times do not load, check access to `ipwho.is` and `api.aladhan.com`, t
 Backups contain the previous `shell.json` and any replaced plugin directories. Restore the desired backup files into `~/.config/omarchy/`, then run `omarchy restart shell`.
 
 Widget sources live in `.config/omarchy/plugins/abdullah.{prayer-times,system-usage,desktop-status}/`. The installer copies them, so later local changes are not automatically committed to this repo. Older application dotfiles and Waybar helper scripts remain available for manual use.
+
+## Urdu and Pashto keyboard
+
+Phonetic Urdu and Pashto layouts: each letter sits on the English key that sounds like it, and both languages share the same positions. Shift gives a related letter (Pashto letters such as ښ ږ ځ څ ټ ډ ړ ڼ live there), and AltGr (right Alt) gives rarer Arabic letters, vowel marks (AltGr+A/I/U = zabar/zer/pesh), and Urdu/Pashto digits. AltGr+Space types a zero-width non-joiner.
+
+While Urdu or Pashto is active, a key map appears at the bottom of the screen as you type. It lights up each key you press, shows the Shift or AltGr letters while those are held, and hides after 3 seconds without typing.
+
+```bash
+./setup-keyboard.sh --dry-run   # Show what would change
+./setup-keyboard.sh             # Install layouts and overlay, set Hyprland layouts to us,phonetic,phonetic
+bash tests/keyboard.sh          # Check key positions and the installer in a temporary home
+```
+
+The overlay reads key presses from `/dev/input`, so your user needs the `input` group (`sudo usermod -aG input $USER`, then log out and back in). Any program you run can then read keyboard input. The overlay keeps key codes in memory only and passes just the keys on its map to the shell.
+
+To change a key, edit `.config/omarchy/plugins/abdullah.keyboard-overlay/layouts.json` (each key is `[plain, Shift, AltGr]`), run `tools/gen-xkb.py`, then `./setup-keyboard.sh`. The xkb file in `.config/xkb/symbols/phonetic` is generated; do not edit it by hand.
