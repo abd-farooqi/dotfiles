@@ -79,7 +79,8 @@ Real-time typo correction on Space and punctuation for Hyprland/Wayland, paired 
 - Uses curated SCOWL (`en_US-large`) + `cspell-dicts` validation lists (~136k valid English, slang, names, brands, and dev/CLI words) to avoid false positives, ~85k vetted typo pairs (`crate-ci/typos` + Wikipedia), and SymSpell's 82k frequency dictionary as a fallback.
 - Only runs when the active layout is English (US) and skips password managers, paths, flags, URLs, and code identifiers.
 - Click the `󰓆` bar button (or run `waycorrect toggle` / `waycorrect on` / `waycorrect off` / `waycorrect status`) to pause or resume instantly.
-- Run `waycorrect ignore <word>` to add any word to `~/.config/waycorrect/ignore.txt` (live-reloaded).
+- Press `BackSpace` right after an autocorrection to revert to your original word and automatically add it to `~/.config/waycorrect/ignore.txt` so it won't be corrected again.
+- Run `waycorrect ignore <word>` to manually add any word to `~/.config/waycorrect/ignore.txt` (live-reloaded).
 
 ```bash
 ./setup-waycorrect.sh --dry-run   # Show what would change

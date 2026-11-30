@@ -236,6 +236,22 @@ class Corrector:
         except OSError:
             pass
 
+    def add_ignore(self, word: str) -> None:
+        lw = word.strip().lower()
+        if not lw:
+            return
+        self._reload_ignore_if_changed()
+        if lw in self.ignore:
+            return
+        self.ignore.add(lw)
+        try:
+            self._ensure_ignore_file()
+            with IGNORE_FILE.open("a", encoding="utf-8") as f:
+                f.write(lw + "\n")
+            self._ignore_mtime = IGNORE_FILE.stat().st_mtime
+        except OSError as exc:
+            log.warning("Could not save ignored word %s: %s", lw, exc)
+
     def correct(self, word: str) -> str | None:
         self._reload_ignore_if_changed()
         if len(word) < 3 or not word.isalpha():
@@ -338,13 +354,13 @@ def find_keyboards() -> list[evdev.InputDevice]:
     return keyboards
 
 
-def inject_replacement(original_len: int, replacement: str, sep: str) -> None:
-    # Brief yield so the focused app receives the trigger separator before backspacing
+def inject_text(backspaces: int, text: str) -> None:
+    # Brief yield so the focused app finishes processing the triggering keypress
     time.sleep(0.008)
     cmd = ["wtype", "-d", "1"]
-    for _ in range(original_len + len(sep)):
+    for _ in range(backspaces):
         cmd.extend(["-k", "BackSpace"])
-    cmd.extend(["--", replacement + sep])
+    cmd.extend(["--", text])
     try:
         subprocess.run(cmd, check=False, timeout=2)
     except Exception as exc:
@@ -362,13 +378,16 @@ class Daemon:
         self.active_class, self.active_keymap = query_hyprland_state()
         self.buf: list[str] = []
         self.poisoned = False
+        self.last_fix: tuple[str, str, str, float] | None = None
         self.shift_held: set[int] = set()
         self.mod_held: set[int] = set()
         self.running = True
 
-    def reset_buffer(self, poisoned: bool = False) -> None:
+    def reset_buffer(self, poisoned: bool = False, keep_last_fix: bool = False) -> None:
         self.buf.clear()
         self.poisoned = poisoned
+        if not keep_last_fix:
+            self.last_fix = None
 
     def sync_devices(self) -> None:
         existing_paths = set(self.devices.keys())
@@ -474,12 +493,27 @@ class Daemon:
             return
 
         if code == ecodes.KEY_BACKSPACE:
+            # Pressing BackSpace right after an auto-correction reverts to the original word
+            # and permanently learns it into ignore.txt so it won't be corrected next time.
+            if value == 1 and self.last_fix is not None:
+                original, fixed, sep, ts = self.last_fix
+                self.last_fix = None
+                if time.monotonic() - ts <= 8.0:
+                    self.corrector.add_ignore(original)
+                    log.info("Undo + learned ignore: %s -> %s", fixed, original)
+                    # User's BackSpace already deleted the trailing separator; remove `fixed` and restore `original + sep`
+                    inject_text(len(fixed), original + sep)
+                    return
+            self.last_fix = None
             if self.buf:
                 self.buf.pop()
             elif self.poisoned:
                 # Stay poisoned until whitespace
                 pass
             return
+
+        # Any non-BackSpace keypress invalidates the pending undo
+        self.last_fix = None
 
         shifted = bool(self.shift_held)
 
@@ -517,7 +551,8 @@ class Daemon:
                 fixed = self.corrector.correct(word)
                 if fixed and fixed != word:
                     log.info("Fix: %s -> %s (in %s)", word, fixed, self.active_class or "?")
-                    inject_replacement(len(word), fixed, sep)
+                    inject_text(len(word) + len(sep), fixed + sep)
+                    self.last_fix = (word, fixed, sep, time.monotonic())
             return
 
         # Letters
