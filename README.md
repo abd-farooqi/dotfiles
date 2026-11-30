@@ -71,3 +71,17 @@ bash tests/keyboard.sh          # Check key positions and the installer in a tem
 The overlay reads key presses from `/dev/input`, so your user needs the `input` group (`sudo usermod -aG input $USER`, then log out and back in). Any program you run can then read keyboard input. The overlay keeps key codes in memory only and passes just the keys on its map to the shell.
 
 To change a key, edit `.config/omarchy/plugins/abdullah.keyboard-overlay/layouts.json` (each key is `[plain, Shift, AltGr]`), run `tools/gen-xkb.py`, then `./setup-keyboard.sh`. The xkb file in `.config/xkb/symbols/phonetic` is generated; do not edit it by hand.
+
+## Automatic Wayland autocorrect (`waycorrect`)
+
+Real-time typo correction on Space and punctuation for Hyprland/Wayland, paired with an Omarchy bar toggle (`󰓆` beside the keyboard layout):
+
+- Uses curated SCOWL (`en_US-large`) + `cspell-dicts` validation lists (~136k valid English, slang, names, brands, and dev/CLI words) to avoid false positives, ~85k vetted typo pairs (`crate-ci/typos` + Wikipedia), and SymSpell's 82k frequency dictionary as a fallback.
+- Only runs when the active layout is English (US) and skips password managers, paths, flags, URLs, and code identifiers.
+- Click the `󰓆` bar button (or run `waycorrect toggle` / `waycorrect on` / `waycorrect off` / `waycorrect status`) to pause or resume instantly.
+- Run `waycorrect ignore <word>` to add any word to `~/.config/waycorrect/ignore.txt` (live-reloaded).
+
+```bash
+./setup-waycorrect.sh --dry-run   # Show what would change
+./setup-waycorrect.sh             # Install daemon, curated dictionaries, systemd user service, and bar toggle
+```
