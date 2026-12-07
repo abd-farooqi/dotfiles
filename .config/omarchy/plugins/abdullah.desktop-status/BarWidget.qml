@@ -2,8 +2,10 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ScrollModel.js" as ScrollModel
+import "HistoryModel.js" as HistoryModel
 
 BarWidget {
   id: root
@@ -12,6 +14,9 @@ BarWidget {
   property bool opened: false
   property var entries: []
   property string historyError: ""
+  property string search: ""
+  property bool grouped: true
+  readonly property var displayedEntries: HistoryModel.filter(entries, search, grouped)
 
   function refreshStatus() {
     if (!dndProc.running) dndProc.running = true
@@ -22,6 +27,11 @@ BarWidget {
   function open() { opened = true; refreshHistory(); refreshStatus() }
   function close() { opened = false }
   function togglePanel() { opened ? close() : open() }
+  IpcHandler {
+    target: "abdullah.desktop-status"
+    function open(): void { root.open() }
+    function close(): void { root.close() }
+  }
 
   Component.onCompleted: refreshStatus()
   Timer {
@@ -32,7 +42,7 @@ BarWidget {
   }
   Process {
     id: dndProc
-    command: ["omarchy-shell", "notifications", "dndState"]
+    command: ["omarchy-shell", "notifications", "isDnd"]
     stdout: StdioCollector { onStreamFinished: root.dnd = text.trim() === "on" }
   }
   Process {
@@ -42,27 +52,14 @@ BarWidget {
   }
   Process {
     id: historyProc
-    command: ["bash", "-c", "for f in \"$1\"/history/*.json \"$1\"/*.json; do [ ! -f \"$f\" ] || awk 1 \"$f\"; done", "--",
-      Quickshell.env("HOME") + "/.local/state/omarchy/notifications"]
+    command: ["python", decodeURIComponent(Qt.resolvedUrl("history.py").toString().replace(/^file:\/\//, ""))]
     stdout: StdioCollector {
       onStreamFinished: {
-        var rows = []
-        var seen = {}
-        var malformed = false
-        text.split("\n").forEach(function(line) {
-          if (!line.trim()) return
-          try {
-            var entry = JSON.parse(line)
-            var key = String(entry.timestamp) + ":" + String(entry.originalId || entry.id)
-            if (seen[key]) return
-            seen[key] = true
-            rows.push({app: String(entry.app || "Notification"), summary: String(entry.summary || ""),
-              body: String(entry.body || "").replace(/<[^>]*>/g, ""), timestamp: Number(entry.timestamp) || 0})
-          } catch (error) { malformed = true }
-        })
-        rows.sort(function(a, b) { return b.timestamp - a.timestamp })
-        root.entries = rows.slice(0, 30)
-        root.historyError = malformed ? "Some older notifications could not be read." : ""
+        try {
+          var result = JSON.parse(text)
+          root.entries = result.entries || []
+          root.historyError = result.error || ""
+        } catch (error) { root.historyError = "Notification history could not be read." }
       }
     }
     onExited: function(exitCode, exitStatus) {
@@ -96,10 +93,10 @@ BarWidget {
       onCloseRequested: root.close()
       onTextKey: function(text) { if (text === "r") root.refreshHistory() }
       onTabRequested: function(direction) {
-        if (dndButton.activeFocus) refreshButton.forceActiveFocus()
-        else if (refreshButton.activeFocus) dndButton.forceActiveFocus()
-        else if (direction < 0) refreshButton.forceActiveFocus()
-        else dndButton.forceActiveFocus()
+        var controls = [dndButton, refreshButton, searchField, groupButton]
+        var index = -1
+        for (var i = 0; i < controls.length; i++) if (controls[i].activeFocus) index = i
+        controls[(index + (direction < 0 ? -1 : 1) + controls.length) % controls.length].forceActiveFocus()
       }
       onMoveRequested: function(dx, dy) {
         historyScroll.contentY = Math.max(0, Math.min(
@@ -113,7 +110,7 @@ BarWidget {
         spacing: Style.space(12)
         Text {
           text: "Notifications"
-          color: Color.foreground
+          color: Commons.Color.foreground
           font.family: Style.font.family
           font.pixelSize: Style.font.title
           font.bold: true
@@ -140,6 +137,20 @@ BarWidget {
           }
         }
         PanelSeparator { width: parent.width }
+        TextField {
+          id: searchField
+          width: parent.width
+          placeholderText: "Search app, title, or message"
+          onTextChanged: root.search = text
+        }
+        Button {
+          id: groupButton
+          text: root.grouped ? "Grouped by sender" : "Newest first"
+          foreground: Commons.Color.foreground
+          fontSize: Style.font.caption
+          focusable: true
+          onClicked: root.grouped = !root.grouped
+        }
       }
       Flickable {
         id: historyScroll
@@ -170,17 +181,18 @@ BarWidget {
           width: parent.width
           spacing: Style.space(8)
           Text {
-            visible: root.entries.length === 0
+            visible: root.displayedEntries.length === 0
             width: parent.width
-            text: root.historyError || "You're all caught up.\nNotifications will appear here."
-            color: Color.foreground
+            text: root.historyError || (root.search ? "No matching notifications." : "You're all caught up.\nNotifications will appear here.")
+            textFormat: Text.PlainText
+            color: Commons.Color.foreground
             opacity: 0.65
             font.family: Style.font.family
             font.pixelSize: Style.font.body
             wrapMode: Text.WordWrap
           }
           Repeater {
-            model: root.entries
+            model: root.displayedEntries
             Rectangle {
               required property var modelData
               width: historyColumn.width
@@ -195,9 +207,20 @@ BarWidget {
                 anchors.margins: Style.space(12)
                 spacing: Style.space(5)
                 Text {
+                  visible: text !== ""
+                  width: parent.width
+                  text: modelData.groupHeading
+                  textFormat: Text.PlainText
+                  color: Commons.Color.accent
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.body
+                  font.bold: true
+                  elide: Text.ElideRight
+                }
+                Text {
                   width: parent.width
                   text: modelData.app + " · " + Qt.formatDateTime(new Date(modelData.timestamp), "ddd h:mm AP")
-                  color: Color.accent
+                  color: Commons.Color.accent
                   font.family: Style.font.family
                   font.pixelSize: Style.font.caption
                   elide: Text.ElideRight
@@ -206,7 +229,7 @@ BarWidget {
                 Text {
                   width: parent.width
                   text: modelData.summary
-                  color: Color.foreground
+                  color: Commons.Color.foreground
                   font.family: Style.font.family
                   font.pixelSize: Style.font.body
                   font.bold: true
@@ -217,7 +240,7 @@ BarWidget {
                   width: parent.width
                   visible: text !== ""
                   text: modelData.body
-                  color: Color.foreground
+                  color: Commons.Color.foreground
                   opacity: 0.7
                   font.family: Style.font.family
                   font.pixelSize: Style.font.caption
@@ -235,8 +258,8 @@ BarWidget {
         id: footer
         anchors.bottom: parent.bottom
         width: parent.width
-        text: "Recent 30 notifications · Esc to close"
-        color: Color.foreground
+        text: root.displayedEntries.length + " of " + root.entries.length + " notifications · Esc to close"
+        color: Commons.Color.foreground
         opacity: 0.55
         font.family: Style.font.family
         font.pixelSize: Style.font.caption

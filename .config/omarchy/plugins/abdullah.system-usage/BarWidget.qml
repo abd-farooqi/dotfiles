@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -249,7 +250,7 @@ BarWidget {
     y: root.bar && root.bar.position === "bottom" ? Style.space(2)
       : parent.height - height - Style.space(2)
     radius: height / 2
-    color: Color.accent
+    color: Commons.Color.accent
     opacity: 0.9
     z: 50
   }
@@ -295,7 +296,7 @@ BarWidget {
           spacing: Style.space(12)
           Text {
             text: root.cpuPanel ? "CPU" : "Memory"
-            color: Color.foreground
+            color: Commons.Color.foreground
             font.family: Style.font.family
             font.pixelSize: Style.font.title
             font.bold: true
@@ -303,7 +304,7 @@ BarWidget {
           Text {
             width: parent.width
             text: root.cpuPanel ? root.processor.model : root.ram ? root.ram.total + " GiB total RAM" : "Reading memory..."
-            color: Color.foreground
+            color: Commons.Color.foreground
             opacity: 0.65
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
@@ -312,7 +313,7 @@ BarWidget {
           Text {
             text: root.cpuPanel ? (root.cpu === null ? "Measuring..." : root.cpu + "% usage")
               : root.ram ? root.ram.percent + "% used" : "Measuring..."
-            color: Color.accent
+            color: Commons.Color.accent
             font.family: Style.font.family
             font.pixelSize: Style.font.title
             font.bold: true
@@ -326,7 +327,7 @@ BarWidget {
               width: parent.width * Math.max(0, Math.min(100, root.cpuPanel ? (root.cpu || 0) : root.ram ? root.ram.percent : 0)) / 100
               height: parent.height
               radius: parent.radius
-              color: Color.accent
+              color: Commons.Color.accent
             }
           }
           Repeater {
@@ -339,7 +340,7 @@ BarWidget {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.label
-                color: Color.foreground
+                color: Commons.Color.foreground
                 opacity: 0.65
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
@@ -348,7 +349,7 @@ BarWidget {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.value
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -357,7 +358,7 @@ BarWidget {
           PanelSeparator { width: parent.width }
           Text {
             text: root.cpuPanel ? "TOP CPU CONSUMERS" : "TOP RAM CONSUMERS"
-            color: Color.foreground
+            color: Commons.Color.foreground
             opacity: 0.65
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
@@ -366,7 +367,7 @@ BarWidget {
           Text {
             visible: !root.consumerRows.length
             text: root.consumers && root.cpuPanel && !root.consumers.ready ? "Measuring..." : "Reading processes..."
-            color: Color.foreground
+            color: Commons.Color.foreground
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
           }
@@ -382,7 +383,7 @@ BarWidget {
                 text: modelData.name + (modelData.count > 1 ? " (" + modelData.count + ")" : "")
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -391,7 +392,7 @@ BarWidget {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.value
-                color: Color.accent
+                color: Commons.Color.accent
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }
@@ -402,7 +403,7 @@ BarWidget {
             text: root.cpuPanel ? "Grouped by process name · 100% = one CPU core"
               : "Grouped by process name · RSS includes shared pages\nStalls: time waiting for memory; full = all active tasks."
             wrapMode: Text.WordWrap
-            color: Color.foreground
+            color: Commons.Color.foreground
             opacity: 0.55
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
@@ -411,7 +412,7 @@ BarWidget {
           Text {
             visible: root.cpuPanel
             text: "PER-CORE USAGE"
-            color: Color.foreground
+            color: Commons.Color.foreground
             opacity: 0.65
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
@@ -431,7 +432,7 @@ BarWidget {
                 spacing: Style.space(6)
                 Text {
                   text: modelData.name.replace("cpu", "CPU ") + "  " + (modelData.percent === null ? "--" : modelData.percent) + "%"
-                  color: Color.foreground
+                  color: Commons.Color.foreground
                   font.family: Style.font.family
                   font.pixelSize: Style.font.caption
                 }
@@ -442,7 +443,7 @@ BarWidget {
                   Rectangle {
                     width: parent.width * (modelData.percent || 0) / 100
                     height: parent.height
-                    color: Color.accent
+                    color: Commons.Color.accent
                   }
                 }
               }
@@ -452,7 +453,7 @@ BarWidget {
             width: parent.width
             text: root.cpuPanel ? "Kernel governor: " + root.profileInfo.governor + "\nThrottling: new events/time since last sample.\nLive every second · Tab for memory · Esc to close"
               : "Available includes reclaimable cache. Figures overlap; don't add the rows.\nLive every second · Tab for CPU · Esc to close"
-            color: Color.foreground
+            color: Commons.Color.foreground
             opacity: 0.55
             font.family: Style.font.family
             font.pixelSize: Style.font.caption

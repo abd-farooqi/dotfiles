@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "abdullah.emojis",
+  "name": "My Emojis",
+  "version": "1.0.0",
+  "author": "Omarchy",
+  "description": "Search, copy, and type emojis",
+  "kinds": [
+    "overlay"
+  ],
+  "entryPoints": {
+    "overlay": "Emojis.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.emojis"
+  }
+}
