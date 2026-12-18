@@ -86,3 +86,16 @@ Real-time typo correction on Space and punctuation for Hyprland/Wayland, paired 
 ./setup-waycorrect.sh --dry-run   # Show what would change
 ./setup-waycorrect.sh             # Install daemon, curated dictionaries, systemd user service, and bar toggle
 ```
+
+## Wi-Fi hotspot widget
+
+A hotspot icon next to Wi-Fi in the bar, with the number of connected devices. Click it for a panel to turn the hotspot on or off, change its name and password, copy the password, and see connected devices (name, IP, signal, time connected). Right click toggles it directly.
+
+It uses `create_ap` to share your current Wi-Fi (or ethernet) connection, so it works even while you're on Wi-Fi when the card supports AP mode alongside a normal connection (most Intel cards do, on the same channel).
+
+```bash
+paru -S linux-wifi-hotspot
+./setup-hotspot.sh
+```
+
+Settings live in `~/.config/hotspot/hotspot.conf` (mode 600, never committed). From a terminal: `hotspot-ctl on|off|toggle|restart`, `hotspot-ctl set <name> <password>`, and `hotspot-status` for JSON state. Starting, stopping and saving ask for your password through polkit.

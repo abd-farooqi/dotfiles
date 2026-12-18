@@ -1,0 +1,24 @@
+#!/bin/sh
+# hotspot-ctl on|off|toggle|restart|set <ssid> <password>
+# Shares wlan0's connection over a create_ap hotspot. Settings: ~/.config/hotspot/hotspot.conf
+CONF="$HOME/.config/hotspot/hotspot.conf"
+. "$CONF"
+running() { pgrep -f '[/]usr/bin/create_ap' >/dev/null; }
+# One root shell per action, so each action asks for the password once.
+STOP='pkill -f "[/]usr/bin/create_ap"; for i in $(seq 20); do pgrep -f "[/]usr/bin/create_ap" >/dev/null || break; sleep 0.3; done'
+START='/usr/bin/create_ap --daemon wlan0 wlan0 "$0" "$1"'
+case "$1" in
+  on)      running || pkexec sh -c "$START" "$SSID" "$PASSWORD" ;;
+  off)     running && pkexec sh -c "$STOP" ;;
+  toggle)  if running; then "$0" off; else "$0" on; fi ;;
+  restart) pkexec sh -c "$STOP; $START" "$SSID" "$PASSWORD" ;;
+  set)
+    ssid="$2"; pass="$3"
+    [ "${#ssid}" -ge 1 ] && [ "${#ssid}" -le 32 ] || { echo "Name must be 1-32 characters" >&2; exit 2; }
+    [ "${#pass}" -ge 8 ] && [ "${#pass}" -le 63 ] || { echo "Password must be 8-63 characters" >&2; exit 2; }
+    case "$ssid$pass" in *"'"*|*'
+'*) echo "No quotes or line breaks" >&2; exit 2 ;; esac
+    printf "SSID='%s'\nPASSWORD='%s'\n" "$ssid" "$pass" > "$CONF"; chmod 600 "$CONF"
+    if running; then "$0" restart; fi ;;
+  *) echo "usage: hotspot-ctl on|off|toggle|restart|set <ssid> <password>" >&2; exit 2 ;;
+esac

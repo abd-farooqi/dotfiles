@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Print the hotspot state as JSON for the bar widget."""
+import glob, json, os, re, shlex, subprocess
+
+def run(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=4).stdout
+    except Exception:
+        return ""
+
+conf = {}
+try:
+    with open(os.path.expanduser("~/.config/hotspot/hotspot.conf")) as f:
+        for line in f:
+            k, _, v = line.strip().partition("=")
+            if k:
+                conf[k] = (shlex.split(v) or [""])[0]
+except OSError:
+    pass
+
+state = {"on": False, "ssid": conf.get("SSID", ""), "password": conf.get("PASSWORD", ""),
+         "iface": "", "channel": "", "clients": []}
+
+iface = None
+for block in re.split(r"\n\s*Interface ", "\n" + run("iw", "dev")):
+    if re.search(r"^\s*type AP$", block, re.M):
+        iface = block.split()[0]
+        ch = re.search(r"channel (\d+) \((\d+) MHz", block)
+        state["channel"] = ch.group(1) if ch else ""
+        ssid = re.search(r"^\s*ssid (.+)$", block, re.M)
+        if ssid:
+            state["ssid"] = ssid.group(1)
+        break
+
+if iface:
+    state["on"] = True
+    state["iface"] = iface
+    leases = {}
+    for path in glob.glob("/tmp/create_ap.*/dnsmasq.leases"):
+        try:
+            for line in open(path):
+                p = line.split()
+                if len(p) >= 4:
+                    leases[p[1].lower()] = {"ip": p[2], "name": "" if p[3] == "*" else p[3]}
+        except OSError:
+            pass
+    dump = run("iw", "dev", iface, "station", "dump")
+    for st in re.split(r"(?=^Station )", dump, flags=re.M):
+        m = re.match(r"Station ([0-9a-f:]{17})", st)
+        if not m:
+            continue
+        mac = m.group(1)
+        t = re.search(r"connected time:\s*(\d+)", st)
+        sig = re.search(r"signal:\s*(-?\d+)", st)
+        info = leases.get(mac, {})
+        state["clients"].append({"mac": mac, "ip": info.get("ip", ""), "name": info.get("name", ""),
+                                 "seconds": int(t.group(1)) if t else 0,
+                                 "signal": int(sig.group(1)) if sig else None})
+
+print(json.dumps(state))
