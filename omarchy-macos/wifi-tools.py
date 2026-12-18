@@ -34,6 +34,14 @@ def rows(indent, height, radius, hover, text_color, font_px, left):
     )
 
 
+# "Wi-Fi Settings…" toggles omarchy.network, which only exists while Omarchy's
+# network widget is somewhere on the bar. Fall back to NetworkManager's own
+# settings (nmtui) in a floating terminal when it isn't.
+SETTINGS_OLD = 'root.bar.run("omarchy-shell omarchy.network toggle")'
+SETTINGS_NEW = ('root.bar.run("omarchy-shell omarchy.network toggle 2>/dev/null'
+                ' || omarchy-launch-floating-terminal-with-presentation nmtui")')
+
+
 def patch(path, anchor, block):
     if not path.exists():
         return
@@ -45,6 +53,7 @@ def patch(path, anchor, block):
         print(f"  ! upstream changed, skipped Wi-Fi tools in {path.parent.name}")
         return
     s = s.replace(anchor, block + anchor, 1)
+    s = s.replace(SETTINGS_OLD, SETTINGS_NEW)
     path.write_text(s)
     print(f"  ✓ {path.parent.name}: Share Network (QR) and Speed Test")
 

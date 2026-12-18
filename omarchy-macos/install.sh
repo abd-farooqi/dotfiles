@@ -253,11 +253,15 @@ if "omarchy.indicators" not in ids(right):
 
 # Keep our own tray entries as they were (no swapped-in replacements).
 layout["tray"] = old.get("tray", layout.get("tray", []))
-# Omarchy's network panel lives in the tray drawer (out of sight): "Wi-Fi
-# Settings…" in the macOS menus opens it for DNS, IP, forget network, captive
-# portal sign-in and bands. Without an instance, that link opened nothing.
-if not any(i.get("id") == "omarchy.network" for i in layout["tray"] if isinstance(i, dict)):
-    layout["tray"].append({"id": "omarchy.network"})
+# One Wi-Fi: Abdullah's copy of Omarchy's network widget (full panel: QR share,
+# speed test, details, DNS, networks; macOS SF Wi-Fi symbol) takes the place of
+# Noman's Wi-Fi menu, and no second copy sits in the drawer.
+layout["tray"] = [i for i in layout["tray"] if not (isinstance(i, dict) and i.get("id") in ("omarchy.network", "abdullah.network"))]
+if "nomanbinbasheer.macos-wifi" in ids(right):
+    at = ids(right).index("nomanbinbasheer.macos-wifi")
+    right[:] = [i for i in right if i.get("id") != "abdullah.network"]
+    at = ids(right).index("nomanbinbasheer.macos-wifi")
+    right[at] = {"id": "abdullah.network"}
 
 json.dump(data, open(path, "w"), indent=2, sort_keys=True); open(path, "a").write("\n")
 print("Bar right:", " · ".join(ids(right)))
