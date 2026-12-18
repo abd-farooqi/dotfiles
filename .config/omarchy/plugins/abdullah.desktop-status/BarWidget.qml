@@ -69,11 +69,13 @@ BarWidget {
 
   implicitWidth: bell.implicitWidth
   implicitHeight: bell.implicitHeight
-  BarIconButton {
+  MacBarButton {
       id: bell
       bar: root.bar
-      text: root.dnd ? "󰂛" : "󰂚"
-      tooltipText: root.dnd ? "Notifications paused · click for history" : "Notification history"
+      icon: root.dnd ? "moon-fill" : "bell-fill"
+      iconSize: Style.space(14)
+      active: root.opened
+      tooltipText: root.dnd ? "Do Not Disturb · click for history" : "Notification history"
       onPressed: root.togglePanel()
   }
 
@@ -88,6 +90,8 @@ BarWidget {
     contentHeight: panel.fittedContentHeight(Style.space(480))
 
     PanelKeyCatcher {
+
+      MacGlass {}
       id: keys
       anchors.fill: parent
       onCloseRequested: root.close()
@@ -111,7 +115,7 @@ BarWidget {
         Text {
           text: "Notifications"
           color: Commons.Color.foreground
-          font.family: Style.font.family
+          font.family: "SF Pro Text"
           font.pixelSize: Style.font.title
           font.bold: true
         }
@@ -187,7 +191,7 @@ BarWidget {
             textFormat: Text.PlainText
             color: Commons.Color.foreground
             opacity: 0.65
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.body
             wrapMode: Text.WordWrap
           }
@@ -212,7 +216,7 @@ BarWidget {
                   text: modelData.groupHeading
                   textFormat: Text.PlainText
                   color: Commons.Color.accent
-                  font.family: Style.font.family
+                  font.family: "SF Pro Text"
                   font.pixelSize: Style.font.body
                   font.bold: true
                   elide: Text.ElideRight
@@ -221,7 +225,7 @@ BarWidget {
                   width: parent.width
                   text: modelData.app + " · " + Qt.formatDateTime(new Date(modelData.timestamp), "ddd h:mm AP")
                   color: Commons.Color.accent
-                  font.family: Style.font.family
+                  font.family: "SF Pro Text"
                   font.pixelSize: Style.font.caption
                   elide: Text.ElideRight
                   textFormat: Text.PlainText
@@ -230,7 +234,7 @@ BarWidget {
                   width: parent.width
                   text: modelData.summary
                   color: Commons.Color.foreground
-                  font.family: Style.font.family
+                  font.family: "SF Pro Text"
                   font.pixelSize: Style.font.body
                   font.bold: true
                   wrapMode: Text.WordWrap
@@ -242,7 +246,7 @@ BarWidget {
                   text: modelData.body
                   color: Commons.Color.foreground
                   opacity: 0.7
-                  font.family: Style.font.family
+                  font.family: "SF Pro Text"
                   font.pixelSize: Style.font.caption
                   wrapMode: Text.WordWrap
                   maximumLineCount: 4
@@ -261,7 +265,7 @@ BarWidget {
         text: root.displayedEntries.length + " of " + root.entries.length + " notifications · Esc to close"
         color: Commons.Color.foreground
         opacity: 0.55
-        font.family: Style.font.family
+        font.family: "SF Pro Text"
         font.pixelSize: Style.font.caption
       }
     }

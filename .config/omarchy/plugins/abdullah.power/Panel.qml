@@ -27,7 +27,7 @@ Panel {
   // With the percentage shown the button paints a text block wider than an
   // icon, so the open-panel mark takes the painted width instead of the
   // icon-sized fraction of the slot the fallback assumes.
-  readonly property real openPanelIndicatorWidth: showPercentage && !button.vertical ? button.paintedContentWidth : 0
+  readonly property real openPanelIndicatorWidth: 0
   readonly property bool batteryPresent: {
     var device = UPower.displayDevice
     return !!(device && device.isPresent)
@@ -452,17 +452,56 @@ Panel {
     }
   }
 
-  BarIconButton {
+  // macOS battery: drawn outline with a level fill; percentage on hover
+  // (right click shows it on the bar too).
+  readonly property int batteryPercent: Math.round(root.batteryFraction * 100)
+  readonly property bool batteryPlugged: !root.discharging
+  // macOS: the fill stays the bar colour; red only when low on battery.
+  readonly property color batteryFill: root.discharging && root.batteryPercent <= 20 ? "#FF453A" : button.fg
+
+  MacBarButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.batteryIcon()
-    labelText: root.showPercentage && !vertical ? Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100)) + "%" : ""
-    tooltipText: ""
+    active: root.opened
+    label: root.showPercentage ? Commons.I18n.formatNumber(root.batteryPercent) + "%" : ""
+    labelFirst: true
+    tooltipText: Commons.I18n.formatNumber(root.batteryPercent) + "%"
+      + (root.fullyCharged ? " · Fully charged" : (root.discharging ? "" : " · Charging"))
     onPressed: function(b) {
       if (!root.batteryPresent) return
       if (b === Qt.RightButton) root.togglePercentage()
       else root.toggle()
+    }
+
+    Item {
+      width: Style.space(25); height: Style.space(12)
+      Rectangle {
+        id: shellRect
+        width: Style.space(22); height: parent.height
+        radius: Style.space(3.5); color: "transparent"
+        border.width: Math.max(1, Style.spaceReal(1.2))
+        border.color: Qt.rgba(button.fg.r, button.fg.g, button.fg.b, 0.72)
+        Rectangle {
+          anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; anchors.leftMargin: Style.space(2)
+          width: Math.max(Style.space(2), Math.round((parent.width - Style.space(4)) * root.batteryFraction))
+          height: Math.max(Style.space(4), parent.height - Style.space(4))
+          radius: Style.space(1.8); color: root.batteryFill
+          Behavior on width { NumberAnimation { duration: Style.duration(220); easing.type: Easing.OutCubic } }
+        }
+        Text {
+          visible: root.batteryPlugged
+          anchors.centerIn: parent
+          textFormat: Text.PlainText; text: "\uf0e7"
+          color: "#000000"; style: Text.Outline; styleColor: Qt.rgba(1, 1, 1, 0.85)
+          font.family: "SF Pro Text"; font.pixelSize: Style.space(8.5)
+        }
+      }
+      Rectangle {
+        anchors.left: shellRect.right; anchors.leftMargin: Style.space(1); anchors.verticalCenter: shellRect.verticalCenter
+        width: Style.space(2); height: Style.space(4.5); radius: Style.space(1)
+        color: Qt.rgba(button.fg.r, button.fg.g, button.fg.b, 0.55)
+      }
     }
   }
 
@@ -477,6 +516,8 @@ Panel {
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
+
+      MacGlass {}
       id: keyCatcher
       property alias heroStatus: heroStatus
       anchors.fill: parent
@@ -506,7 +547,7 @@ Panel {
             textFormat: Text.PlainText
             text: root.batteryIcon()
             color: root.bar.foreground
-            font.family: root.bar.fontFamily
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.display
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
@@ -527,7 +568,7 @@ Panel {
               text: Commons.I18n.t("power.battery")
               textFormat: Text.PlainText
               color: root.bar.foreground
-              font.family: root.bar.fontFamily
+              font.family: "SF Pro Text"
               font.pixelSize: Style.font.title
               font.bold: true
               elide: Text.ElideRight
@@ -537,12 +578,12 @@ Panel {
             Text {
               id: heroStatus
               textFormat: Text.PlainText
-              text: root.heroStatusText.toUpperCase()
+              text: root.heroStatusText
               color: Qt.darker(root.bar.foreground, 1.4)
-              font.family: root.bar.fontFamily
+              font.family: "SF Pro Text"
               font.pixelSize: Style.font.caption
               font.bold: true
-              font.letterSpacing: 1.2
+              font.letterSpacing: 0
               elide: Text.ElideRight
               width: parent.width
             }
@@ -554,7 +595,7 @@ Panel {
             text: root.reading(root.batteryInfo.percentage)
               || (root.batteryPresent ? Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100)) + "%" : "—")
             color: root.bar.foreground
-            font.family: root.bar.fontFamily
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.displayLarge
             font.bold: true
             anchors.right: parent.right
@@ -676,7 +717,7 @@ Panel {
                 PanelToolTip {
                   visible: root.sleepTooltip !== "" && sleepMouse.containsMouse
                   text: root.sleepTooltip
-                  fontFamily: root.bar.fontFamily
+                  fontFamily: "SF Pro Text"
                 }
               }
             }
@@ -692,7 +733,7 @@ Panel {
               text: "󰀦"
               textFormat: Text.PlainText
               color: Commons.Color.warning
-              font.family: root.bar.fontFamily
+              font.family: "SF Pro Text"
               font.pixelSize: Style.font.caption
               anchors.verticalCenter: parent.verticalCenter
             }
@@ -701,7 +742,7 @@ Panel {
               text: Commons.I18n.t("power.shallowSleep").arg(root.reading(root.batteryInfo.sleep_s0ix))
               textFormat: Text.PlainText
               color: Commons.Color.warning
-              font.family: root.bar.fontFamily
+              font.family: "SF Pro Text"
               font.pixelSize: Style.font.caption
               elide: Text.ElideRight
               width: parent.width - s0ixWarnIcon.implicitWidth - parent.spacing
@@ -724,10 +765,10 @@ Panel {
             ? Math.max(0, Math.min(23, Math.floor(chartMouse.mouseX / usageChart.slot))) : -1
           readonly property var hovered: hoveredIndex >= 0 ? root.usage.columns[hoveredIndex] : null
 
-          PanelSectionHeader {
+          MacSectionHeader {
             text: Commons.I18n.t("power.batteryHistory")
             foreground: root.bar.foreground
-            fontFamily: root.bar.fontFamily
+            fontFamily: "SF Pro Text"
           }
 
           // One column per hour, oldest first in every language: the level as
@@ -799,7 +840,7 @@ Panel {
             PanelToolTip {
               visible: usageSection.hovered !== null
               delay: 0
-              fontFamily: root.bar.fontFamily
+              fontFamily: "SF Pro Text"
               x: Math.max(0, Math.min(usageChart.width - width, (usageSection.hoveredIndex + 0.5) * usageChart.slot - width / 2))
               y: -height - Style.space(6)
               text: {
@@ -845,10 +886,10 @@ Panel {
           width: parent.width
           spacing: Style.space(10)
 
-          PanelSectionHeader {
+          MacSectionHeader {
             text: Commons.I18n.t("power.batterySaver")
             foreground: root.bar.foreground
-            fontFamily: root.bar.fontFamily
+            fontFamily: "SF Pro Text"
           }
 
           // The two switches sit as close as the battery stats lines above.
@@ -959,7 +1000,7 @@ Panel {
             text: root.chargeLimitError
             textFormat: Text.PlainText
             color: Commons.Color.urgent
-            font.family: root.bar.fontFamily
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.caption
             elide: Text.ElideRight
             width: parent.width
@@ -975,10 +1016,10 @@ Panel {
           width: parent.width
           spacing: Style.space(10)
 
-          PanelSectionHeader {
+          MacSectionHeader {
             text: Commons.I18n.t("power.powerProfile")
             foreground: root.bar.foreground
-            fontFamily: root.bar.fontFamily
+            fontFamily: "SF Pro Text"
           }
 
           Row {
@@ -1001,7 +1042,7 @@ Panel {
                 text: Model.profileLabel(modelData, Commons.I18n.t)
                 fontSize: Style.font.bodySmall
                 foreground: root.bar.foreground
-                fontFamily: root.bar.fontFamily
+                fontFamily: "SF Pro Text"
                 horizontalPadding: Style.spacing.controlPaddingX
                 verticalPadding: Style.spacing.controlPaddingY + Style.space(2)
                 bordered: true
@@ -1040,14 +1081,14 @@ Panel {
     textFormat: Text.PlainText
     color: root.bar.foreground
     opacity: 0.6
-    font.family: root.bar.fontFamily
+    font.family: "SF Pro Text"
     font.pixelSize: Style.font.bodySmall
   }
 
   component InfoValue: Text {
     textFormat: Text.PlainText
     color: root.bar.foreground
-    font.family: root.bar.fontFamily
+    font.family: "SF Pro Text"
     font.pixelSize: Style.font.bodySmall
   }
 }

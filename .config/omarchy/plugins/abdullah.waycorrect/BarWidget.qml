@@ -52,22 +52,17 @@ BarWidget {
     }
   }
 
-  implicitWidth: button.implicitWidth
+  // Hidden while autocorrect is paused (turn it on with: waycorrect toggle).
+  visible: root.enabled
+  implicitWidth: root.enabled ? button.implicitWidth : 0
   implicitHeight: button.implicitHeight
 
-  BarIconButton {
+  MacBarButton {
     id: button
+    anchors.fill: parent
     bar: root.bar
-    text: "󰓆"
-    opacity: root.enabled ? 1.0 : 0.4
-    tooltipText: root.enabled ? "Autocorrect ON · click to pause" : "Autocorrect paused · click to enable"
+    icon: "textformat"
+    tooltipText: "Autocorrect on · click to pause"
     onPressed: root.toggle()
-
-    Behavior on opacity {
-      NumberAnimation {
-        duration: Style.duration(120)
-        easing.type: Easing.OutCubic
-      }
-    }
   }
 }

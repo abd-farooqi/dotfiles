@@ -199,14 +199,12 @@ BarWidget {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  WidgetButton {
+  MacBarButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: root.layoutLabel
-    fontSize: Style.font.caption
-    horizontalMargin: 6
-    tooltipText: root.layoutFull
+    label: root.layoutLabel
+    tooltipText: root.layoutFull + " · click to switch"
     onPressed: function() { root.cycleLayout() }
   }
 }

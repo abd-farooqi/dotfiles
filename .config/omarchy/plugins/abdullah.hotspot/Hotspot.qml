@@ -22,7 +22,7 @@ Panel {
   readonly property string home: Quickshell.env("HOME")
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.55)
-  readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+  readonly property string fontFamily: "SF Pro Text"
 
   property var hs: ({ on: false, ssid: "", password: "", channel: "", clients: [] })
   property bool busy: false
@@ -111,14 +111,15 @@ Panel {
   Timer { id: messageTimer; interval: 5000; onTriggered: root.message = "" }
   Timer { interval: root.opened ? 2000 : 5000; running: true; repeat: true; onTriggered: root.refresh() }
 
-  BarIconButton {
+  MacBarButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "󰀂"
-    labelText: root.hs.on ? String(root.clientCount) : ""
-    dimmed: !root.hs.on
-    tooltipText: root.opened ? "" : root.hs.on
+    icon: "antenna-radiowaves-left-right"
+    label: root.hs.on && root.clientCount > 0 ? String(root.clientCount) : ""
+    contentOpacity: root.hs.on ? 1 : 0.45
+    active: root.opened
+    tooltipText: root.hs.on
       ? root.hs.ssid + ": " + root.clientCount + (root.clientCount === 1 ? " device" : " devices")
       : "Hotspot off"
     onPressed: function(buttonCode) {
@@ -138,6 +139,7 @@ Panel {
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
 
     content: PanelKeyCatcher {
+      MacGlass {}
       implicitHeight: column.implicitHeight
       anchors.fill: parent
       blocked: ssidField.activeFocus || passwordField.activeFocus
@@ -191,12 +193,12 @@ Panel {
               text: (root.busy ? "Working…"
                 : root.hs.on ? "On · channel " + root.hs.channel + " · "
                     + root.clientCount + (root.clientCount === 1 ? " device" : " devices")
-                : "Off").toUpperCase()
+                : "Off")
               color: root.dim
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
               font.bold: true
-              font.letterSpacing: 1.2
+              font.letterSpacing: 0
               elide: Text.ElideRight
             }
           }
@@ -247,7 +249,7 @@ Panel {
               password: true
               revealed: root.revealed
               foreground: root.foreground
-              font.family: Style.font.family
+              font.family: "SF Pro Text"
               font.pixelSize: Style.font.body
               maximumLength: 63
               onTextChanged: if (text !== root.draftPassword) root.draftPassword = text
@@ -396,7 +398,6 @@ Panel {
     font.family: root.fontFamily
     font.pixelSize: Style.font.caption
     font.bold: true
-    font.letterSpacing: 1.2
-    font.capitalization: Font.AllUppercase
+    font.letterSpacing: 0
   }
 }

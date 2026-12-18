@@ -27,7 +27,7 @@ Panel {
   readonly property color dim: Qt.darker(foreground, 1.55)
   readonly property color surface: Commons.Color.popups.background
   readonly property color track: Style.selectedFillFor(foreground, Commons.Color.accent)
-  readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
+  readonly property string fontFamily: "SF Pro Text"
 
   // Every subscription on one page, limits first: the question this panel
   // answers is how much room is left, and where.
@@ -1995,7 +1995,9 @@ Panel {
       if (first) pointAt("choice", first.providerId)
     })
   }
-  implicitWidth: button.implicitWidth
+  // Hidden when no agent is enabled.
+  visible: !!root.providers && root.providers.length > 0
+  implicitWidth: visible ? button.implicitWidth : 0
   implicitHeight: button.implicitHeight
 
   // The code field while it shows, set by the field itself since it lives
@@ -2144,12 +2146,14 @@ Panel {
     function showAgent(id: string, shown: string): string { root.setProviderShown(id, shown === "true"); return "ok" }
   }
 
-  BarIconButton {
+  MacBarButton {
     id: button
     anchors.fill: parent
     bar: root.bar
-    text: "󱚣"
-    active: root.alarming
+    icon: "sparkles"
+    iconSize: Style.space(15)
+    active: root.opened
+    tooltipText: root.alarming ? "AI agents · near a usage limit" : "AI agents usage"
     onPressed: function(buttonCode) {
       if (buttonCode === Qt.RightButton) root.launchAgent()
       else if (buttonCode === Qt.MiddleButton) root.refreshNow()
@@ -2168,6 +2172,8 @@ Panel {
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight, Style.space(860))
 
     content: PanelKeyCatcher {
+
+      MacGlass {}
       id: keyCatcher
       HoverHandler { onPointChanged: if (hovered) root.pointerMoved(point.scenePosition) }
       property alias panelFlick: panelFlick
@@ -2373,7 +2379,7 @@ Panel {
             width: parent.width
             spacing: Style.space(12)
 
-            PanelSectionHeader {
+            MacSectionHeader {
               text: Commons.I18n.t("agents.makeSomethingCool")
               foreground: root.foreground
               fontFamily: root.fontFamily
@@ -2517,7 +2523,7 @@ Panel {
             foreground: root.foreground
           }
 
-          PanelSectionHeader {
+          MacSectionHeader {
             text: block.modelData.label
             foreground: root.foreground
             fontFamily: root.fontFamily
@@ -2551,7 +2557,7 @@ Panel {
 
         PanelSeparator { foreground: root.foreground }
 
-        PanelSectionHeader {
+        MacSectionHeader {
           text: Commons.I18n.t("agents.blockNetworkModel")
           foreground: root.foreground
           fontFamily: root.fontFamily
@@ -2570,7 +2576,7 @@ Panel {
 
         PanelSeparator { foreground: root.foreground }
 
-        PanelSectionHeader {
+        MacSectionHeader {
           text: Commons.I18n.t("agents.blockOwnModel")
           foreground: root.foreground
           fontFamily: root.fontFamily
@@ -2726,7 +2732,7 @@ Panel {
       width: parent.width
       spacing: Style.space(4)
 
-      PanelSectionHeader {
+      MacSectionHeader {
         text: root.addMore === "moreSubscriptions" ? Commons.I18n.t("agents.blockSubscriptions") : Commons.I18n.t("agents.blockProviders")
         foreground: root.foreground
         fontFamily: root.fontFamily
@@ -2931,7 +2937,7 @@ Panel {
             font.family: root.fontFamily
             font.pixelSize: Style.font.display
             font.bold: true
-            font.letterSpacing: 2
+            font.letterSpacing: 0
           }
         }
 

@@ -99,3 +99,22 @@ paru -S linux-wifi-hotspot
 ```
 
 Settings live in `~/.config/hotspot/hotspot.conf` (mode 600, never committed). From a terminal: `hotspot-ctl on|off|toggle|restart`, `hotspot-ctl set <name> <password>`, and `hotspot-status` for JSON state. Starting, stopping and saving ask for your password through polkit.
+
+## macOS Tahoe look (Noman's omarchy-macos, keeping these widgets)
+
+`omarchy-macos/install.sh` installs the latest [NomanBinBasheer/omarchy-macos](https://github.com/NomanBinBasheer/omarchy-macos) (top bar, Control Center, Spotlight, Dock, notifications) while keeping the widgets in this repo, and keeps Omarchy's tiling:
+
+```bash
+./omarchy-macos/install.sh --light      # add --skip-icons to skip the MacTahoe icon theme
+```
+
+What it does on top of the stock installer:
+
+- Never installs the repo's bundled `abdullah.*` plugins over yours, keeps your Agents and battery widgets, and puts back every widget the installer drops (keyboard layout, waycorrect, hotspot right after Wi-Fi…).
+- Keeps tiling: no titlebars, traffic-light/minimize buttons, Ctrl+Alt snapping, maximized→floating conversion or Alt+Tab/Super+arrow rebinds. Super+M (minimize to a hidden dock) is unbound, and the Window menu drops Minimize/Zoom/Tile. `restore-windows.py` brings back any window those tools hid or floated.
+- Keeps Omarchy's menu enabled (Super+Space and friends), fixes a missing import in the notifications plugin, and points "Open Files" at `omarchy launch files`.
+- Closer to real Tahoe: transparent 24pt bar, SF Pro Text, smoky grey glass with a gradient rim and blur behind every shell popup, highlight only while a menu is open, animations on. `--light` uses blur size 7 / 3 passes and no window shadows.
+- Weather shows the temperature (`abdullah.macos-weather`, generated from Noman's widget at install time).
+- Backs up `shell.json`, `shell.toml`, all plugins and `hypr/*.lua` first and prints a one-line undo.
+
+The `abdullah.*` widgets use three small shared files copied into each plugin: `MacBarButton.qml` (SF Symbol menu bar item), `MacGlass.qml` (rounder corners, sheen and shadow on a popup card) and `MacSectionHeader.qml` (sentence-case section headings).

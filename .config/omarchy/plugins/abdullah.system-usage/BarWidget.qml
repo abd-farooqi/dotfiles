@@ -221,39 +221,26 @@ BarWidget {
   implicitHeight: content.implicitHeight
   Row {
     id: content
-    WidgetButton {
+    MacBarButton {
       id: cpuButton
       bar: root.bar
-      text: " " + (root.cpu === null ? "--" : root.cpu) + "%"
-      fontSize: Style.font.caption
-      horizontalMargin: 7
-      tooltipText: ""
+      icon: "cpu"
+      iconSize: Style.space(14)
+      label: (root.cpu === null ? "--" : root.cpu) + "%"
+      active: root.opened && root.cpuPanel
       onPressed: root.togglePanel("cpu")
     }
-    WidgetButton {
+    MacBarButton {
       id: ramButton
       bar: root.bar
-      text: "󰍛 " + (root.ram ? root.ram.percent : "--") + "%"
-      fontSize: Style.font.caption
-      horizontalMargin: 7
-      tooltipText: ""
+      icon: "memorychip"
+      iconSize: Style.space(14)
+      label: (root.ram ? root.ram.percent : "--") + "%"
+      active: root.opened && !root.cpuPanel
       onPressed: root.togglePanel("memory")
     }
   }
 
-  Rectangle {
-    parent: root.cpuPanel ? cpuButton : ramButton
-    visible: root.opened
-    width: parent.labelWidth
-    height: Style.space(2)
-    x: Math.round((parent.width - width) / 2)
-    y: root.bar && root.bar.position === "bottom" ? Style.space(2)
-      : parent.height - height - Style.space(2)
-    radius: height / 2
-    color: Commons.Color.accent
-    opacity: 0.9
-    z: 50
-  }
 
   KeyboardPanel {
     id: panel
@@ -266,6 +253,8 @@ BarWidget {
     contentHeight: panel.fittedContentHeight(Math.min(info.implicitHeight, Style.space(680)))
 
     PanelKeyCatcher {
+
+      MacGlass {}
       id: keys
       anchors.fill: parent
       onCloseRequested: root.close()
@@ -297,7 +286,7 @@ BarWidget {
           Text {
             text: root.cpuPanel ? "CPU" : "Memory"
             color: Commons.Color.foreground
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.title
             font.bold: true
           }
@@ -306,7 +295,7 @@ BarWidget {
             text: root.cpuPanel ? root.processor.model : root.ram ? root.ram.total + " GiB total RAM" : "Reading memory..."
             color: Commons.Color.foreground
             opacity: 0.65
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
           }
@@ -314,7 +303,7 @@ BarWidget {
             text: root.cpuPanel ? (root.cpu === null ? "Measuring..." : root.cpu + "% usage")
               : root.ram ? root.ram.percent + "% used" : "Measuring..."
             color: Commons.Color.accent
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.title
             font.bold: true
           }
@@ -342,7 +331,7 @@ BarWidget {
                 text: modelData.label
                 color: Commons.Color.foreground
                 opacity: 0.65
-                font.family: Style.font.family
+                font.family: "SF Pro Text"
                 font.pixelSize: Style.font.caption
               }
               Text {
@@ -350,7 +339,7 @@ BarWidget {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.value
                 color: Commons.Color.foreground
-                font.family: Style.font.family
+                font.family: "SF Pro Text"
                 font.pixelSize: Style.font.caption
               }
             }
@@ -360,15 +349,15 @@ BarWidget {
             text: root.cpuPanel ? "TOP CPU CONSUMERS" : "TOP RAM CONSUMERS"
             color: Commons.Color.foreground
             opacity: 0.65
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.caption
-            font.letterSpacing: 1
+            font.letterSpacing: 0
           }
           Text {
             visible: !root.consumerRows.length
             text: root.consumers && root.cpuPanel && !root.consumers.ready ? "Measuring..." : "Reading processes..."
             color: Commons.Color.foreground
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.caption
           }
           Repeater {
@@ -384,7 +373,7 @@ BarWidget {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Commons.Color.foreground
-                font.family: Style.font.family
+                font.family: "SF Pro Text"
                 font.pixelSize: Style.font.caption
               }
               Text {
@@ -393,7 +382,7 @@ BarWidget {
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData.value
                 color: Commons.Color.accent
-                font.family: Style.font.family
+                font.family: "SF Pro Text"
                 font.pixelSize: Style.font.caption
               }
             }
@@ -405,7 +394,7 @@ BarWidget {
             wrapMode: Text.WordWrap
             color: Commons.Color.foreground
             opacity: 0.55
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.caption
           }
           PanelSeparator { width: parent.width; visible: root.cpuPanel }
@@ -414,9 +403,9 @@ BarWidget {
             text: "PER-CORE USAGE"
             color: Commons.Color.foreground
             opacity: 0.65
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.caption
-            font.letterSpacing: 1
+            font.letterSpacing: 0
           }
           Grid {
             id: cores
@@ -433,7 +422,7 @@ BarWidget {
                 Text {
                   text: modelData.name.replace("cpu", "CPU ") + "  " + (modelData.percent === null ? "--" : modelData.percent) + "%"
                   color: Commons.Color.foreground
-                  font.family: Style.font.family
+                  font.family: "SF Pro Text"
                   font.pixelSize: Style.font.caption
                 }
                 Rectangle {
@@ -455,7 +444,7 @@ BarWidget {
               : "Available includes reclaimable cache. Figures overlap; don't add the rows.\nLive every second · Tab for CPU · Esc to close"
             color: Commons.Color.foreground
             opacity: 0.55
-            font.family: Style.font.family
+            font.family: "SF Pro Text"
             font.pixelSize: Style.font.caption
             wrapMode: Text.WordWrap
           }
