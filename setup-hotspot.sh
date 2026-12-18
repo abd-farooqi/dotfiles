@@ -24,7 +24,7 @@ done
 
 fail() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
-for dep in jq iw python3 pkexec; do
+for dep in jq iw pkexec; do
   command -v "$dep" >/dev/null || fail "Missing $dep."
 done
 [[ -x /usr/bin/create_ap ]] || fail 'Missing create_ap. Run: paru -S linux-wifi-hotspot'
@@ -54,6 +54,22 @@ done
 mkdir -p -- "$plugin_dst" "$bin_dst" "$(dirname -- "$conf_dst")"
 cp -R -- "$plugin_src/." "$plugin_dst/"
 install -m 755 -- "$repo_dir/.local/bin/hotspot-ctl" "$repo_dir/.local/bin/hotspot-status" "$bin_dst/"
+
+# Turn the hotspot back on at login when it was left on.
+install -Dm 644 -- "$repo_dir/.config/systemd/user/hotspot-restore.service" "$HOME/.config/systemd/user/hotspot-restore.service"
+systemctl --user daemon-reload 2>/dev/null || true
+systemctl --user enable hotspot-restore.service >/dev/null 2>&1 || true
+
+# Password-free on/off: a root-owned helper that only starts/stops create_ap,
+# and a polkit rule allowing just that helper for this user. Needs sudo once.
+if [[ "${HOTSPOT_SKIP_ROOT:-0}" != 1 ]]; then
+  printf 'Installing the password-free hotspot helper (asks for sudo once)...\n'
+  rule="$(mktemp)"
+  sed "s/\"USER\"/\"$(id -un)\"/" "$repo_dir/hotspot/50-hotspot.rules" > "$rule"
+  sudo install -o root -g root -m 755 "$repo_dir/hotspot/hotspot-root" /usr/local/bin/hotspot-root
+  sudo install -o root -g root -m 644 "$rule" /etc/polkit-1/rules.d/50-hotspot.rules
+  rm -f "$rule"
+fi
 if [[ ! -e "$conf_dst" ]]; then
   install -m 600 -- "$repo_dir/.config/hotspot/hotspot.conf.example" "$conf_dst"
   printf 'Set your hotspot name and password in the widget, or edit %s\n' "$conf_dst"

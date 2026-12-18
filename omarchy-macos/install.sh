@@ -66,9 +66,13 @@ s = s[:a] + s[b:]
 # Drop the floating-workspace / maximized->floating handlers after the layer rules.
 c = s.index("-- Keep floating macOS workspaces")
 s = s[:c] + "-- END omarchy-macos\n"
-# Window corners follow Omarchy's own setting (sharp corners here), not a fixed 14px.
-s = re.sub(r'^\s*rounding = [\d.]+,\n', '', s, flags=re.M)
-s = re.sub(r'^\s*rounding_power = [\d.]+,\n', '', s, flags=re.M)
+# Windows stay square (Abdullah prefers sharp corners), but the global rounding
+# stays at Noman's 14px: the shell takes its control radius (text fields,
+# buttons, Omarchy menus) from it, and at 0 those turned square inside the
+# rounded glass popups. A rule squares the windows themselves.
+s = s.replace("-- END omarchy-macos", """-- Square windows; rounded shell controls (they follow decoration.rounding).
+hl.window_rule({ match = { class = ".*" }, rounding = 0 })
+-- END omarchy-macos""", 1)
 # The macos_snap helper is no longer used.
 s = re.sub(r'^local macos_snap = .*\n', '', s, flags=re.M)
 open(p, 'w').write(s)

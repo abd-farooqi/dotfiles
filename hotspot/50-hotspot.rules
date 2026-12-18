@@ -1,0 +1,10 @@
+// Let the desktop user start/stop the Wi-Fi hotspot without a password.
+// Only /usr/local/bin/hotspot-root (root-owned, checks its arguments) is allowed.
+// USER is replaced with the real user name by setup-hotspot.sh.
+polkit.addRule(function(action, subject) {
+  if (action.id == "org.freedesktop.policykit.exec" &&
+      action.lookup("program") == "/usr/local/bin/hotspot-root" &&
+      subject.user == "USER") {
+    return polkit.Result.YES;
+  }
+});

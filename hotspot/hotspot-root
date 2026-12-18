@@ -1,0 +1,28 @@
+#!/bin/sh
+# Root side of the hotspot widget: start or stop create_ap and nothing else.
+# Installed root-owned at /usr/local/bin/hotspot-root; a polkit rule lets the
+# desktop user run it through pkexec without a password. Arguments are checked
+# here, so the rule can't be used to run anything else.
+#   hotspot-root on <ssid> <password> | off | restart <ssid> <password>
+set -eu
+PATH=/usr/bin:/usr/local/bin
+
+valid() {
+  [ "${#1}" -ge 1 ] && [ "${#1}" -le 32 ] && [ "${#2}" -ge 8 ] && [ "${#2}" -le 63 ] || return 1
+  case "$1$2" in *"'"*|*'
+'*) return 1 ;; esac
+}
+stop() {
+  pkill -f '[/]usr/bin/create_ap' || true
+  for _ in $(seq 20); do pgrep -f '[/]usr/bin/create_ap' >/dev/null || break; sleep 0.3; done
+}
+start() { /usr/bin/create_ap --daemon wlan0 wlan0 "$1" "$2"; }
+
+case "${1:-}" in
+  on)      [ $# -eq 3 ] && valid "$2" "$3" || { echo "invalid name or password" >&2; exit 2; }
+           pgrep -f '[/]usr/bin/create_ap' >/dev/null || start "$2" "$3" ;;
+  off)     stop ;;
+  restart) [ $# -eq 3 ] && valid "$2" "$3" || { echo "invalid name or password" >&2; exit 2; }
+           stop; start "$2" "$3" ;;
+  *)       echo "usage: hotspot-root on|restart <ssid> <password> | off" >&2; exit 2 ;;
+esac

@@ -1,0 +1,13 @@
+[Unit]
+Description=Turn the Wi-Fi hotspot back on if it was on at shutdown
+After=graphical-session.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Wait for Wi-Fi to associate first: the hotspot follows wlan0's channel.
+ExecStartPre=/bin/sh -c 'for i in $(seq 30); do iw dev wlan0 link | grep -q Connected && exit 0; sleep 2; done; exit 0'
+ExecStart=%h/.local/bin/hotspot-ctl restore
+
+[Install]
+WantedBy=graphical-session.target

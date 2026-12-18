@@ -1,24 +1,51 @@
 #!/bin/sh
-# hotspot-ctl on|off|toggle|restart|set <ssid> <password>
-# Shares wlan0's connection over a create_ap hotspot. Settings: ~/.config/hotspot/hotspot.conf
+# hotspot-ctl on|off|toggle|restart|restore|set <ssid> <password>
+# Shares wlan0's connection over a create_ap hotspot. Settings live in
+# ~/.config/hotspot/hotspot.conf. Whether it was left on is remembered in
+# ~/.local/state/hotspot/on, so `restore` (run at login) brings it back.
+#
+# With /usr/local/bin/hotspot-root and its polkit rule installed
+# (setup-hotspot.sh), on/off/restart don't ask for a password. Without them,
+# pkexec asks as before.
 CONF="$HOME/.config/hotspot/hotspot.conf"
-. "$CONF"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/hotspot/on"
+SSID=""; PASSWORD=""
+[ -r "$CONF" ] && . "$CONF"
+ROOT_HELPER=/usr/local/bin/hotspot-root
+
 running() { pgrep -f '[/]usr/bin/create_ap' >/dev/null; }
-# One root shell per action, so each action asks for the password once.
-STOP='pkill -f "[/]usr/bin/create_ap"; for i in $(seq 20); do pgrep -f "[/]usr/bin/create_ap" >/dev/null || break; sleep 0.3; done'
-START='/usr/bin/create_ap --daemon wlan0 wlan0 "$0" "$1"'
+remember() { mkdir -p "$(dirname "$STATE")"; if [ "$1" = on ]; then : > "$STATE"; else rm -f "$STATE"; fi; }
+
+root() {
+  if [ -x "$ROOT_HELPER" ]; then
+    pkexec "$ROOT_HELPER" "$@"
+    return
+  fi
+  # Fallback without the helper: one root shell per action (one password prompt).
+  stop='pkill -f "[/]usr/bin/create_ap"; for i in $(seq 20); do pgrep -f "[/]usr/bin/create_ap" >/dev/null || break; sleep 0.3; done'
+  start='/usr/bin/create_ap --daemon wlan0 wlan0 "$0" "$1"'
+  case "$1" in
+    on) pkexec sh -c "$start" "$2" "$3" ;;
+    off) pkexec sh -c "$stop" ;;
+    restart) pkexec sh -c "$stop; $start" "$2" "$3" ;;
+  esac
+}
+
 case "$1" in
-  on)      running || pkexec sh -c "$START" "$SSID" "$PASSWORD" ;;
-  off)     running && pkexec sh -c "$STOP" ;;
+  on)      running || root on "$SSID" "$PASSWORD" || exit; remember on ;;
+  off)     if running; then root off || exit; fi; remember off ;;
   toggle)  if running; then "$0" off; else "$0" on; fi ;;
-  restart) pkexec sh -c "$STOP; $START" "$SSID" "$PASSWORD" ;;
+  restart) root restart "$SSID" "$PASSWORD" || exit; remember on ;;
+  restore) [ -e "$STATE" ] && ! running && root on "$SSID" "$PASSWORD"; exit 0 ;;
   set)
     ssid="$2"; pass="$3"
     [ "${#ssid}" -ge 1 ] && [ "${#ssid}" -le 32 ] || { echo "Name must be 1-32 characters" >&2; exit 2; }
     [ "${#pass}" -ge 8 ] && [ "${#pass}" -le 63 ] || { echo "Password must be 8-63 characters" >&2; exit 2; }
     case "$ssid$pass" in *"'"*|*'
 '*) echo "No quotes or line breaks" >&2; exit 2 ;; esac
+    mkdir -p "$(dirname "$CONF")"
     printf "SSID='%s'\nPASSWORD='%s'\n" "$ssid" "$pass" > "$CONF"; chmod 600 "$CONF"
-    if running; then "$0" restart; fi ;;
-  *) echo "usage: hotspot-ctl on|off|toggle|restart|set <ssid> <password>" >&2; exit 2 ;;
+    SSID="$ssid"; PASSWORD="$pass"
+    if running; then root restart "$SSID" "$PASSWORD" || exit; fi ;;
+  *) echo "usage: hotspot-ctl on|off|toggle|restart|restore|set <ssid> <password>" >&2; exit 2 ;;
 esac

@@ -195,3 +195,163 @@ if usage:
 
 if import_widget("prayer-times"):
     print("  ✓ nomanbinbasheer.prayer-times")
+
+
+# Control Center: a Personal Hotspot pill above the Display bar, driven by
+# Abdullah's hotspot-ctl / hotspot-status (only when those are installed).
+cc = dst_root / "nomanbinbasheer.macos-control-center" / "BarWidget.qml"
+hotspot_installed = (pathlib.Path.home() / ".local/bin/hotspot-status").exists()
+if cc.exists() and hotspot_installed and "hotspotOn" not in cc.read_text():
+    s = cc.read_text()
+    s = must_replace(s, "  property bool popupOpen: false\n", '''  property bool popupOpen: false
+
+  // Personal Hotspot (hotspot-ctl / hotspot-status), refreshed while open.
+  property bool hotspotOn: false
+  property int hotspotClients: 0
+  property string hotspotName: ""
+  readonly property string hotspotBin: Quickshell.env("HOME") + "/.local/bin/"
+  function refreshHotspot() { if (!hotspotStatusProc.running) hotspotStatusProc.running = true }
+  onPopupOpenChanged: if (popupOpen) refreshHotspot()
+  Process {
+    id: hotspotStatusProc
+    command: [root.hotspotBin + "hotspot-status"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        try {
+          var d = JSON.parse(text)
+          root.hotspotOn = !!d.on
+          root.hotspotName = d.ssid || ""
+          root.hotspotClients = (d.clients || []).length
+        } catch (e) {}
+      }
+    }
+  }
+  Process {
+    id: hotspotToggleProc
+    command: [root.hotspotBin + "hotspot-ctl", "toggle"]
+    onExited: root.refreshHotspot()
+  }
+  Timer { interval: 3000; repeat: true; running: root.popupOpen; onTriggered: root.refreshHotspot() }
+''', "hotspot state")
+    s = must_replace(s, "        // ROW 5: Full-Width Display Floating Liquid Glass Bar", '''        // Personal Hotspot pill (green when on, like macOS)
+        LiquidGlassTile {
+          width: parent.width
+          height: Style.space(64)
+          radius: height / 2
+          hovered: hotspotPillMa.containsMouse
+
+          RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Style.space(13)
+            anchors.rightMargin: Style.space(16)
+            spacing: Style.space(11)
+
+            Rectangle {
+              width: Style.space(42); height: width; radius: width / 2
+              color: root.hotspotOn ? "#30D158" : root.inactiveCircle
+              opacity: hotspotToggleProc.running ? 0.6 : 1
+              Behavior on color { ColorAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
+              SfIcon { anchors.centerIn: parent; width: Style.space(22); height: Style.space(22); icon: "antenna-radiowaves-left-right" }
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                  if (hotspotToggleProc.running) return
+                  root.hotspotOn = !root.hotspotOn
+                  hotspotToggleProc.running = true
+                }
+              }
+            }
+            Column {
+              Layout.fillWidth: true
+              spacing: Style.space(1)
+              Text { textFormat: Text.PlainText; text: "Personal Hotspot"; color: root.primaryText; font.family: root.uiFont; font.pixelSize: Style.space(14); font.weight: Font.DemiBold }
+              Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                text: !root.hotspotOn ? "Off"
+                  : root.hotspotName + " · " + root.hotspotClients + (root.hotspotClients === 1 ? " device" : " devices")
+                color: root.secondaryText
+                font.family: root.uiFont
+                font.pixelSize: Style.space(12.5)
+              }
+            }
+          }
+
+          MouseArea {
+            id: hotspotPillMa
+            anchors.fill: parent
+            anchors.leftMargin: Style.space(62)
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+              root.close()
+              if (root.bar) root.bar.run("omarchy-shell hotspot open")
+            }
+          }
+        }
+
+        // ROW 5: Full-Width Display Floating Liquid Glass Bar''', "hotspot pill")
+    cc.write_text(s)
+    print("  ✓ Control Center: Personal Hotspot pill")
+
+
+# Prayer times offline: Noman's design, fed by Abdullah's calendar.py (saved city
+# in ~/.config/omarchy/prayer-location.json, monthly timetable cached in
+# ~/.cache/omarchy-prayer-times), so it works offline and doesn't follow the IP/VPN.
+prayer = dst_root / "nomanbinbasheer.prayer-times"
+engine = next((p for p in (
+    pathlib.Path(__file__).resolve().parent.parent / ".config/omarchy/plugins/abdullah.prayer-times/calendar.py",
+    pathlib.Path.home() / ".config/omarchy/plugins/abdullah.prayer-times/calendar.py",
+) if p.exists()), None)
+if prayer.is_dir() and engine and "calendar.py" not in (prayer / "BarWidget.qml").read_text():
+    shutil.copy(engine, prayer / "calendar.py")
+    p = prayer / "BarWidget.qml"
+    s = p.read_text()
+    a = s.find("  function refresh() {\n    if (locate.running || fetch.running) return")
+    b = s.find("  Component.onCompleted: refresh()")
+    if a < 0 or b < 0:
+        print("  ! upstream changed, skipped: offline prayer times")
+    else:
+        s = s[:a] + '''  // Offline engine: calendar.py prints the saved city, this month's cached
+  // timetable (downloaded once per month) and the UTC offset. `force` re-downloads.
+  function refresh(force) {
+    if (calendarProc.running) return
+    var script = decodeURIComponent(Qt.resolvedUrl("calendar.py").toString().replace(/^file:\\/\\//, ""))
+    calendarProc.command = ["python3", script].concat(force === true ? ["--refresh"] : [])
+    calendarProc.running = true
+  }
+
+''' + s[b:]
+        # Replace the IP lookup + online fetch processes with the engine's output.
+        a = s.find("  Process {\n    id: locate")
+        b = s.find("  // ==================== REUSABLE APPLE LIQUID GLASS SURFACE")
+        s = s[:a] + '''  Process {
+    id: calendarProc
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        try {
+          var result = JSON.parse(text)
+          if (result.city && result.city !== root.city) root.days = []
+          root.city = result.city || ""
+          root.location = { timezone: { offset: Number(result.offset) || 0 } }
+          root.days = Array.isArray(result.days) ? result.days : []
+          root.loadedDay = Model.dayKey(root.now, root.utcOffset)
+          // "· showing saved times" is informational; only block when nothing is cached.
+          root.errorText = root.days.length ? "" : (result.error || "No saved timetable yet. Click refresh while online.")
+        } catch (error) {
+          root.errorText = "Unable to read prayer times. Click refresh to retry."
+        }
+      }
+    }
+  }
+
+''' + s[b:]
+        s = s.replace("locate.running || fetch.running", "calendarProc.running")
+        s = s.replace("onClicked: root.refresh()", "onClicked: root.refresh(true)", 1)
+        s = s.replace("Auto location by IP · Karachi method (Hanafi)", "Saved city · works offline · Karachi method (Hanafi)", 1)
+        p.write_text(s)
+        print("  ✓ nomanbinbasheer.prayer-times (offline, saved city)")

@@ -30,6 +30,35 @@ Panel {
   property bool messageIsError: false
   property bool revealed: false
 
+  // Share-to-join QR code (WIFI: URI, read by iPhone/Android cameras). Written to
+  // the private runtime dir and regenerated whenever the name or password changes.
+  property bool showQr: false
+  property string qrSource: ""
+  readonly property string qrPayload: hs.ssid && hs.password
+    ? "WIFI:T:WPA;S:" + qrEscape(hs.ssid) + ";P:" + qrEscape(hs.password) + ";;" : ""
+  function qrEscape(v) { return String(v).replace(/([\\;,:"])/g, "\\$1") }
+  function makeQr() {
+    if (qrPayload === "" || qrProc.running) return
+    qrProc.running = true
+  }
+  onQrPayloadChanged: if (showQr) makeQr()
+  onShowQrChanged: if (showQr) makeQr()
+
+  // omarchy-shell hotspot.qr show — open the popup straight on the QR code.
+  ShellIpc {
+    target: "hotspot.qr"
+    function show(): void { root.showQr = true; root.open() }
+  }
+
+  Process {
+    id: qrProc
+    command: ["sh", "-c", "out=\"${XDG_RUNTIME_DIR:-/tmp}/hotspot-qr.svg\"; qrencode -t SVG -m 2 -s 6 -o \"$out\" -- \"$0\" && printf %s \"$out\"", root.qrPayload]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: if (text !== "") root.qrSource = "file://" + text + "?" + Date.now()
+    }
+  }
+
   // Edits in progress; reset from the saved settings whenever the panel opens.
   property string draftSsid: ""
   property string draftPassword: ""
@@ -281,6 +310,12 @@ Panel {
                   messageTimer.restart()
                 }
               }
+              PanelActionButton {
+                iconText: "󰐲"
+                tooltipText: root.showQr ? "Hide QR code" : "Show a QR code to join"
+                foreground: root.foreground
+                onClicked: root.showQr = !root.showQr
+              }
             }
           }
 
@@ -313,6 +348,33 @@ Panel {
               foreground: root.foreground
               onClicked: root.save()
             }
+          }
+
+          // Point a phone camera at it to join: white card so any camera reads it.
+          Rectangle {
+            visible: root.showQr && root.qrSource !== ""
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Style.space(196); height: width
+            radius: Style.space(14)
+            color: "white"
+            Image {
+              anchors.centerIn: parent
+              width: parent.width - Style.space(16); height: width
+              source: root.qrSource
+              sourceSize: Qt.size(width * 2, height * 2)
+              smooth: false
+              cache: false
+            }
+          }
+          Text {
+            visible: root.showQr && root.qrSource !== ""
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            textFormat: Text.PlainText
+            text: "Scan with your phone's camera to join " + root.hs.ssid
+            color: root.dim
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
           }
         }
 
