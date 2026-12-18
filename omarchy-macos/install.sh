@@ -48,6 +48,8 @@ rsync -a --exclude=.git --exclude='plugins/abdullah.*' "$REPO/" "$stage/"
 # Noman's Liquid Glass restyles of the CPU/RAM and prayer-times widgets, under
 # his own plugin ids, with a live CPU graph added (see the helper).
 python3 "$(dirname -- "$(readlink -f -- "$0")")/noman-widgets.py" "$REPO/plugins" "$stage/plugins"
+# Keep Omarchy's "Share with QR code" and "Speed test" in the macOS Wi-Fi menus.
+python3 "$(dirname -- "$(readlink -f -- "$0")")/wifi-tools.py" "$stage/plugins"
 
 # Keep Omarchy's tiling behaviour: no macOS keybindings (Ctrl+Alt snapping floats
 # windows; Alt+Tab / Super+arrows / Super+Shift+F rebinds), no titlebars, no
@@ -251,6 +253,11 @@ if "omarchy.indicators" not in ids(right):
 
 # Keep our own tray entries as they were (no swapped-in replacements).
 layout["tray"] = old.get("tray", layout.get("tray", []))
+# Omarchy's network panel lives in the tray drawer (out of sight): "Wi-Fi
+# Settings…" in the macOS menus opens it for DNS, IP, forget network, captive
+# portal sign-in and bands. Without an instance, that link opened nothing.
+if not any(i.get("id") == "omarchy.network" for i in layout["tray"] if isinstance(i, dict)):
+    layout["tray"].append({"id": "omarchy.network"})
 
 json.dump(data, open(path, "w"), indent=2, sort_keys=True); open(path, "a").write("\n")
 print("Bar right:", " · ".join(ids(right)))
