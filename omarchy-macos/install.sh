@@ -230,6 +230,13 @@ if "nomanbinbasheer.prayer-times" not in ids(right):
     at = ids(right).index("omarchy.tray") + 1 if "omarchy.tray" in ids(right) else 0
     right.insert(at, {"id": "nomanbinbasheer.prayer-times"})
 
+# Omarchy's status indicators (stay awake, recording, DND...) sit with the other
+# menu bar extras on the right, not alone in the empty centre.
+for sec in ("centerBegin", "center", "centerEnd"):
+    layout[sec] = [i for i in layout.get(sec, []) if i.get("id") != "omarchy.indicators"]
+if "omarchy.indicators" not in ids(right):
+    right.insert(0, {"id": "omarchy.indicators"})
+
 # Keep our own tray entries as they were (no swapped-in replacements).
 layout["tray"] = old.get("tray", layout.get("tray", []))
 
