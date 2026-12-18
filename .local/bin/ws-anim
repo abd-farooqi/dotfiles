@@ -1,16 +1,16 @@
 #!/bin/sh
 # ws-anim [list|next|prev|<mode>] — switch the workspace animation live.
-# Modes: noman rubber elevator ghost warp distance personality chaos prayer
+# Modes: noman rubber elevator ghost warp distance prayer
 state="${XDG_STATE_HOME:-$HOME/.local/state}/ws-anim"
 case "${1:-list}" in
   list)
     cur=$(cat "$state" 2>/dev/null || echo ghost)
-    for m in noman rubber elevator ghost warp distance personality chaos prayer; do
+    for m in noman rubber elevator ghost warp distance prayer; do
       [ "$m" = "$cur" ] && echo "* $m" || echo "  $m"
     done ;;
   next) hyprctl eval 'wsanim.next()' >/dev/null ;;
   prev) hyprctl eval 'wsanim.prev()' >/dev/null ;;
-  noman|rubber|elevator|ghost|warp|distance|personality|chaos|prayer)
+  noman|rubber|elevator|ghost|warp|distance|prayer)
     hyprctl eval "wsanim.set(\"$1\")" >/dev/null ;;
-  *) echo "usage: ws-anim [list|next|prev|noman|rubber|elevator|ghost|warp|distance|personality|chaos|prayer]" >&2; exit 2 ;;
+  *) echo "usage: ws-anim [list|next|prev|noman|rubber|elevator|ghost|warp|distance|prayer]" >&2; exit 2 ;;
 esac

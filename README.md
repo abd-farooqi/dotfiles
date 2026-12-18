@@ -126,7 +126,7 @@ The `abdullah.*` widgets use three small shared files copied into each plugin: `
 
 ## Workspace switch animations (`ws-anim`)
 
-Nine switchable workspace animations: Noman's spring slide, rubber band, elevator, ghost drift, warp jump, distance-aware (slide next door, warp far), workspace personalities (1 slide, 2 elevator, 3 ghost, 4 rubber), chaos (random each switch) and prayer moods (calm fade from Maghrib to Fajr, rubber band by day, from the offline prayer-times cache).
+Seven switchable workspace animations: Noman's spring slide, rubber band, elevator, ghost drift, warp jump, distance-aware (slide next door, warp far) and prayer moods (calm fade from Maghrib to Fajr, rubber band by day, from the offline prayer-times cache).
 
 **Super+Alt+W** cycles (Shift goes back) and a notification names the mode; `ws-anim list|next|prev|<mode>` does the same from a terminal. The choice is kept in `~/.local/state/ws-anim`.
 

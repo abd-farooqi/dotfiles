@@ -31,7 +31,6 @@ local P = {
   ghost    = { bezier = "wsGhost",   speed = 5.0, style = "slidefade 20%" },
   warp     = { bezier = "wsWarp",    speed = 3.0, style = "slidefade 70%" },
   calm     = { bezier = "wsCalm",    speed = 8.0, style = "fade" },
-  blink    = { bezier = "wsGhost",   speed = 2.0, style = "fade" },
 }
 
 local function apply(name)
@@ -49,9 +48,7 @@ local MODES = {
   { id = "ghost",       label = "3 · Ghost drift" },
   { id = "warp",        label = "4 · Warp jump" },
   { id = "distance",    label = "5 · Distance-aware (slide next door, warp far)" },
-  { id = "personality", label = "6 · Workspace personalities (1 slide, 2 elevator, 3 ghost, 4 rubber)" },
-  { id = "chaos",       label = "7 · Chaos (random every switch)" },
-  { id = "prayer",      label = "8 · Prayer moods (calm Maghrib→Fajr, rubber by day)" },
+  { id = "prayer",      label = "6 · Prayer moods (calm Maghrib→Fajr, rubber by day)" },
 }
 
 local function mode_index(id)
@@ -101,10 +98,6 @@ local function is_night()
   return hhmm >= maghrib or hhmm < fajr
 end
 
-local CHAOS = { "rubber", "elevator", "ghost", "warp", "blink", "noman" }
-local PERSONALITY = { [1] = "noman", [2] = "elevator", [3] = "ghost", [4] = "rubber" }
-local PERSONALITY_REST = { "warp", "blink", "calm" }
-
 -- Pick the animation for a switch from `from` to `to` (workspace numbers).
 local function before(to)
   local mode = read_mode()
@@ -112,11 +105,6 @@ local function before(to)
   local from = cur and cur.id or 0
   if mode == "distance" then
     apply((to and from > 0 and math.abs(to - from) >= 2) and "warp" or "rubber")
-  elseif mode == "personality" then
-    local slot = to or 0
-    apply(PERSONALITY[slot] or PERSONALITY_REST[(slot % #PERSONALITY_REST) + 1])
-  elseif mode == "chaos" then
-    apply(CHAOS[math.random(1, #CHAOS)])
   elseif mode == "prayer" then
     apply(is_night() and "calm" or "rubber")
   else
@@ -147,7 +135,6 @@ _G.wsanim = {
   before = function(to) before(to) end,
 }
 
-math.randomseed(os.time())
 before(nil)
 
 -- Keys ---------------------------------------------------------------------
