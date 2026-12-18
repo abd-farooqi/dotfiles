@@ -219,9 +219,14 @@ if "abdullah.hotspot" in ids(right):
 # Tahoe's menu bar is transparent (the installer makes it glassy).
 data["bar"]["background"] = "none"
 
-# Omarchy's menu stays on: Super+Space and the other menu keys, the Apple
-# menu's Settings/Appearance/App Store items and the Control Center all open it.
-data["disabledPlugins"] = [p for p in data.get("disabledPlugins", []) if p != "omarchy.menu"]
+# Noman's macOS launcher answers Super+Space, the other menu keys and the Apple
+# menu items. Omarchy only enables a third-party plugin that shell.json lists,
+# and his installer didn't list it (fixed upstream in Abdullah's PR), so make
+# sure it's there; omarchy.menu stays disabled as his installer intends.
+if not any(p.get("id") == "nomanbinbasheer.menu" for p in data.get("plugins", [])):
+    data.setdefault("plugins", []).append({"id": "nomanbinbasheer.menu"})
+if "omarchy.menu" not in data.get("disabledPlugins", []):
+    data.setdefault("disabledPlugins", []).append("omarchy.menu")
 # No traffic-light / minimize overlay.
 data["plugins"] = [p for p in data.get("plugins", []) if p.get("id") != "nomanbinbasheer.macos-inline-lights"]
 

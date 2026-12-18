@@ -49,6 +49,10 @@ def must_replace(text, old, new, what):
 
 
 usage = import_widget("system-usage")
+if usage and "cpuHistory" in (usage / "BarWidget.qml").read_text():
+    # Upstream already has the live graphs (merged from Abdullah's PR).
+    print("  ✓ nomanbinbasheer.system-usage (live graphs already upstream)")
+    usage = None
 if usage:
     p = usage / "BarWidget.qml"
     s = p.read_text()
