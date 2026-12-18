@@ -123,3 +123,11 @@ What it does on top of the stock installer:
 - Backs up `shell.json`, `shell.toml`, all plugins and `hypr/*.lua` first and prints a one-line undo.
 
 The `abdullah.*` widgets use three small shared files copied into each plugin: `MacBarButton.qml` (SF Symbol menu bar item), `MacGlass.qml` (rounder corners, sheen and shadow on a popup card) and `MacSectionHeader.qml` (sentence-case section headings).
+
+## Workspace switch animations (`ws-anim`)
+
+Nine switchable workspace animations: Noman's spring slide, rubber band, elevator, ghost drift, warp jump, distance-aware (slide next door, warp far), workspace personalities (1 slide, 2 elevator, 3 ghost, 4 rubber), chaos (random each switch) and prayer moods (calm fade from Maghrib to Fajr, rubber band by day, from the offline prayer-times cache).
+
+**Super+Alt+W** cycles (Shift goes back) and a notification names the mode; `ws-anim list|next|prev|<mode>` does the same from a terminal. The choice is kept in `~/.local/state/ws-anim`.
+
+Install: copy `.config/hypr/workspace-anim.lua` to `~/.config/hypr/`, `.local/bin/ws-anim` to `~/.local/bin/`, and add `require("hypr.workspace-anim")` at the end of `~/.config/hypr/hyprland.lua`. It wraps the workspace keys (Super+1..0, Super+Tab, Super+Shift+Tab, Super+Alt+Left/Right) so dynamic modes can pick the animation before each switch.
