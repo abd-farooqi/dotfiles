@@ -45,6 +45,10 @@ echo "omarchy-macos at $(git -C "$REPO" log -1 --format='%h %cs %s')"
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 rsync -a --exclude=.git --exclude='plugins/abdullah.*' "$REPO/" "$stage/"
+# Noman's Liquid Glass restyles of the CPU/RAM and prayer-times widgets, under
+# his own plugin ids, with a live CPU graph added (see the helper).
+python3 "$(dirname -- "$(readlink -f -- "$0")")/noman-widgets.py" "$REPO/plugins" "$stage/plugins"
+
 # Keep Omarchy's tiling behaviour: no macOS keybindings (Ctrl+Alt snapping floats
 # windows; Alt+Tab / Super+arrows / Super+Shift+F rebinds), no titlebars, no
 # traffic-light/minimize buttons, no maximized->floating conversion. Only the look
@@ -217,6 +221,14 @@ data["bar"]["background"] = "none"
 data["disabledPlugins"] = [p for p in data.get("disabledPlugins", []) if p != "omarchy.menu"]
 # No traffic-light / minimize overlay.
 data["plugins"] = [p for p in data.get("plugins", []) if p.get("id") != "nomanbinbasheer.macos-inline-lights"]
+
+# Use Noman's CPU/RAM widget in place of ours, and his prayer times right after the tray.
+for item in right:
+    if item.get("id") == "abdullah.system-usage":
+        item["id"] = "nomanbinbasheer.system-usage"
+if "nomanbinbasheer.prayer-times" not in ids(right):
+    at = ids(right).index("omarchy.tray") + 1 if "omarchy.tray" in ids(right) else 0
+    right.insert(at, {"id": "nomanbinbasheer.prayer-times"})
 
 # Keep our own tray entries as they were (no swapped-in replacements).
 layout["tray"] = old.get("tray", layout.get("tray", []))
