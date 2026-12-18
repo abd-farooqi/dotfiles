@@ -1,60 +1,40 @@
-#!/usr/bin/env python3
-"""Print the hotspot state as JSON for the bar widget."""
-import glob, json, os, re, shlex, subprocess
-
-def run(*cmd):
-    try:
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=4).stdout
-    except Exception:
-        return ""
-
-conf = {}
-try:
-    with open(os.path.expanduser("~/.config/hotspot/hotspot.conf")) as f:
-        for line in f:
-            k, _, v = line.strip().partition("=")
-            if k:
-                conf[k] = (shlex.split(v) or [""])[0]
-except OSError:
-    pass
-
-state = {"on": False, "ssid": conf.get("SSID", ""), "password": conf.get("PASSWORD", ""),
-         "iface": "", "channel": "", "clients": []}
-
-iface = None
-for block in re.split(r"\n\s*Interface ", "\n" + run("iw", "dev")):
-    if re.search(r"^\s*type AP$", block, re.M):
-        iface = block.split()[0]
-        ch = re.search(r"channel (\d+) \((\d+) MHz", block)
-        state["channel"] = ch.group(1) if ch else ""
-        ssid = re.search(r"^\s*ssid (.+)$", block, re.M)
-        if ssid:
-            state["ssid"] = ssid.group(1)
-        break
-
-if iface:
-    state["on"] = True
-    state["iface"] = iface
-    leases = {}
-    for path in glob.glob("/tmp/create_ap.*/dnsmasq.leases"):
-        try:
-            for line in open(path):
-                p = line.split()
-                if len(p) >= 4:
-                    leases[p[1].lower()] = {"ip": p[2], "name": "" if p[3] == "*" else p[3]}
-        except OSError:
-            pass
-    dump = run("iw", "dev", iface, "station", "dump")
-    for st in re.split(r"(?=^Station )", dump, flags=re.M):
-        m = re.match(r"Station ([0-9a-f:]{17})", st)
-        if not m:
-            continue
-        mac = m.group(1)
-        t = re.search(r"connected time:\s*(\d+)", st)
-        sig = re.search(r"signal:\s*(-?\d+)", st)
-        info = leases.get(mac, {})
-        state["clients"].append({"mac": mac, "ip": info.get("ip", ""), "name": info.get("name", ""),
-                                 "seconds": int(t.group(1)) if t else 0,
-                                 "signal": int(sig.group(1)) if sig else None})
-
-print(json.dumps(state))
+#!/bin/sh
+# Print the hotspot state as JSON for the bar widget (plain shell + awk: it runs
+# every few seconds, so it avoids a Python start-up).
+conf="$HOME/.config/hotspot/hotspot.conf"
+SSID=""; PASSWORD=""
+[ -r "$conf" ] && . "$conf"
+iw dev 2>/dev/null | awk -v cssid="$SSID" -v cpass="$PASSWORD" '
+  function esc(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); return s }
+  /^[ \t]*Interface / { iface = $2 }
+  /^[ \t]*ssid /      { sub(/^[ \t]*ssid /, ""); ssidof[iface] = $0 }
+  /^[ \t]*channel /   { chof[iface] = $2 }
+  /^[ \t]*type AP/    { ap = iface }
+  END {
+    if (ap == "") {
+      printf "{\"on\": false, \"ssid\": \"%s\", \"password\": \"%s\", \"iface\": \"\", \"channel\": \"\", \"clients\": []}\n", esc(cssid), esc(cpass)
+      exit 1
+    }
+    printf "%s\t%s\t%s\n", ap, (ssidof[ap] != "" ? ssidof[ap] : cssid), chof[ap]
+  }' > "${TMPDIR:-/tmp}/hotspot-status.$$" || { cat "${TMPDIR:-/tmp}/hotspot-status.$$"; rm -f "${TMPDIR:-/tmp}/hotspot-status.$$"; exit 0; }
+IFS='	' read -r iface ssid ch < "${TMPDIR:-/tmp}/hotspot-status.$$"
+rm -f "${TMPDIR:-/tmp}/hotspot-status.$$"
+leases=$(cat /tmp/create_ap.*/dnsmasq.leases 2>/dev/null)
+iw dev "$iface" station dump 2>/dev/null | awk -v ssid="$ssid" -v pass="$PASSWORD" -v iface="$iface" -v ch="$ch" -v leases="$leases" '
+  function esc(s) { gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); return s }
+  BEGIN {
+    n = split(leases, L, "\n")
+    for (i = 1; i <= n; i++) { split(L[i], f, " "); if (f[2] != "") { ip[tolower(f[2])] = f[3]; nm[tolower(f[2])] = (f[4] == "*" ? "" : f[4]) } }
+    out = ""; c = 0
+  }
+  function flush() {
+    if (mac == "") return
+    out = out (c++ ? ", " : "") sprintf("{\"mac\": \"%s\", \"ip\": \"%s\", \"name\": \"%s\", \"seconds\": %d, \"signal\": %s}", mac, ip[mac], esc(nm[mac]), secs, (sig == "" ? "null" : sig))
+  }
+  /^Station / { flush(); mac = tolower($2); secs = 0; sig = "" }
+  /connected time:/ { secs = $3 }
+  /^[ \t]*signal:/ { sig = $2 }
+  END {
+    flush()
+    printf "{\"on\": true, \"ssid\": \"%s\", \"password\": \"%s\", \"iface\": \"%s\", \"channel\": \"%s\", \"clients\": [%s]}\n", esc(ssid), esc(pass), iface, ch, out
+  }'

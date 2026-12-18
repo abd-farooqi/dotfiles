@@ -109,7 +109,8 @@ Panel {
   }
 
   Timer { id: messageTimer; interval: 5000; onTriggered: root.message = "" }
-  Timer { interval: root.opened ? 2000 : 5000; running: true; repeat: true; onTriggered: root.refresh() }
+  // Poll faster only when it matters: popup open, or devices may come and go.
+  Timer { interval: root.opened ? 2000 : (root.hs.on ? 5000 : 20000); running: true; repeat: true; onTriggered: root.refresh() }
 
   MacBarButton {
     id: button

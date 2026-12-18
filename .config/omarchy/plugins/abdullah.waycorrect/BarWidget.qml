@@ -34,9 +34,11 @@ BarWidget {
     onTriggered: root.refresh()
   }
 
+  // Same answer as `waycorrect status` (service running and not paused), without
+  // starting its Python environment (~230 ms) every 15 s.
   Process {
     id: statusProc
-    command: [root.waycorrectBin, "status"]
+    command: ["sh", "-c", "systemctl --user is-active --quiet waycorrect.service && [ ! -e \"$HOME/.config/waycorrect/paused\" ] && echo on || echo off"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: root.enabled = text.trim() === "on"
